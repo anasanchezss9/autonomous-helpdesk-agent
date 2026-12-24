@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.databricks/
+frontend/node_modules/
+.venv/
+.env

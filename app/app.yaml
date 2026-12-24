@@ -1,0 +1,22 @@
+command: ['uvicorn', 'app:app', '--host', '0.0.0.0', '--port', '8000']
+
+env:
+  - name: 'CATALOG'
+    value: 'field_toolbox_catalog'
+  - name: 'SCHEMA'
+    value: 'it_helpdesk'
+  # Resolved from the app resources at deploy time (see "resources" below); no IDs are stored in this file.
+  - name: 'WAREHOUSE_ID'
+    valueFrom: 'sql-warehouse'
+  # Chat model for the tool-calling loop. Claude 5 rejects `temperature`; agent_runner detects that on the
+  # first call and retries without it.
+  - name: 'LLM_ENDPOINT'
+    value: 'databricks-claude-sonnet-5'
+  # The "Run agent" button uses the in-process runner (mode=inline) by default.
+  # AGENT_JOB_ID is only needed to trigger the scheduled Job (mode=job).
+  - name: 'AGENT_JOB_ID'
+    value: ''
+
+# Resources attached to the app (created with `databricks apps create --json`, see the README):
+#   - sql-warehouse : SQL warehouse, CAN_USE
+#   - llm           : serving endpoint with a chat model, CAN_QUERY

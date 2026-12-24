@@ -1,0 +1,9 @@
+fastapi>=0.100.0
+uvicorn[standard]>=0.20.0
+databricks-sdk>=0.20.0
+databricks-sql-connector>=3.0.0
+requests>=2.28.0
+# Teto obrigatório: no mcp 2.x o FastMCP virou MCPServer, o import de
+# server/servicenow_server.py quebra, o MCP não monta e o Supervisor Agent
+# falha em registrar as ferramentas do app com HTTP 405.
+mcp>=1.2.0,<2

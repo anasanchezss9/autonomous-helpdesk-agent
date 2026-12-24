@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IT Helpdesk — Autonomous Agent</title>
+<style>
+  :root{
+    --red:#FF3621; --teal:#1B3139; --bg:#0F1C22; --card:#152830;
+    --muted:#8FA5AD; --light:#9EB7BE; --success:#3DD68C; --warning:#F5C542; --info:#5EB3FF;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg); color:#E6EEF0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;
+  }
+  #app{min-height:100%;display:flex;flex-direction:column}
+  a{color:inherit}
+  .header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 24px;border-bottom:1px solid rgba(255,255,255,.1);
+    background:rgba(27,49,57,.55);position:sticky;top:0;z-index:10;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .marca{color:var(--red);font-weight:800;letter-spacing:.18em;font-size:13px}
+  .brand .sub{color:var(--muted);font-size:13px}
+  .hstats{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--muted)}
+  .hstats .ok{color:var(--success)}
+  .btn{
+    padding:7px 18px;border-radius:999px;background:var(--red);color:#fff;
+    font-weight:700;border:0;cursor:pointer;font-size:13px;transition:opacity .15s;
+  }
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn-ghost{padding:7px 16px;border-radius:999px;background:transparent;color:var(--light);font-weight:600;border:1px solid rgba(255,255,255,.2);cursor:pointer;font-size:13px}
+  .btn-ghost:disabled{opacity:.5;cursor:default}
+  .lang{display:flex;border:1px solid rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
+  .lang button{background:transparent;color:var(--muted);border:0;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.06em}
+  .lang button.on{background:rgba(255,255,255,.14);color:#fff}
+  .body{display:flex;flex:1;overflow:hidden}
+  .sidebar{width:256px;border-right:1px solid rgba(255,255,255,.1);padding:16px;overflow-y:auto}
+  .sidebar h3{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--light);margin:0 0 12px}
+  .card{background:rgba(21,40,48,.7);border:1px solid rgba(255,255,255,.1);border-radius:12px}
+  .analyst{padding:12px;margin-bottom:8px}
+  .analyst .row{display:flex;align-items:center;justify-content:space-between}
+  .analyst .nm{font-weight:600;font-size:13px}
+  .analyst .meta{font-size:11px;color:var(--muted);margin-top:4px}
+  .badge{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+  .b-muted{background:rgba(255,255,255,.1);color:var(--light)}
+  .b-info{background:rgba(94,179,255,.2);color:var(--info)}
+  .b-warning{background:rgba(245,197,66,.2);color:var(--warning)}
+  .b-success{background:rgba(61,214,140,.2);color:var(--success)}
+  .b-red{background:rgba(255,54,33,.2);color:var(--red)}
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .tabs{display:flex;gap:4px;padding:12px 16px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+  .tab{padding:8px 16px;font-size:13px;border-radius:8px 8px 0 0;color:var(--muted);cursor:pointer;border:0;background:transparent}
+  .tab.active{background:var(--card);color:#fff;border-bottom:2px solid var(--red)}
+  .content{flex:1;overflow-y:auto;padding:16px}
+  .grid{display:grid;gap:8px}
+  .ticket{padding:12px;cursor:pointer;transition:border-color .15s}
+  .ticket:hover{border-color:rgba(255,54,33,.4)}
+  .ticket .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ticket .lft{display:flex;align-items:center;gap:8px;min-width:0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .tid{font-size:12px;color:var(--muted)}
+  .prio{font-weight:800;font-size:12px}
+  .p-P1{color:var(--red)} .p-P2{color:var(--warning)} .p-P3{color:var(--light)} .p-P4{color:var(--muted)}
+  .subj{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desc{font-size:12px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .resolved{font-size:11px;color:var(--success);margin-top:4px}
+  .rgt{display:flex;align-items:center;gap:8px}
+  .email{padding:16px;max-width:760px}
+  .email .er{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .email .es{font-weight:600;font-size:14px;margin-top:4px}
+  .email .eb{font-size:13px;color:var(--light);margin-top:8px;white-space:pre-wrap;line-height:1.5}
+  .email .etid{font-size:11px;color:var(--muted);margin-top:8px}
+  .slack{padding:12px;max-width:640px}
+  .slack .sr{display:flex;justify-content:space-between;font-size:12px}
+  .slack .ch{color:var(--info);font-weight:600}
+  .slack .st{font-size:13px;color:var(--light);margin-top:4px;white-space:pre-wrap}
+  .auditrow{display:flex;align-items:center;gap:12px;font-size:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .auditrow .t{color:var(--muted);width:44px}
+  .auditrow .tk{width:100px;color:var(--muted)}
+  .auditrow .stp{font-weight:600;color:var(--light);width:120px}
+  .auditrow .out{color:var(--muted)}
+  .empty{color:var(--muted);font-size:13px}
+  .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;justify-content:flex-end;z-index:50}
+  .drawer{width:480px;max-width:92vw;background:var(--bg);border-left:1px solid rgba(255,255,255,.1);padding:24px;overflow-y:auto}
+  .drawer .close{background:0;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
+  .drawer h2{font-size:18px;font-weight:800;margin:4px 0 0}
+  .drawer .badges{display:flex;gap:8px;margin-top:12px}
+  .drawer .dsc{margin-top:16px;font-size:14px;color:var(--light);line-height:1.5}
+  .drawer .req{margin-top:16px;font-size:12px;color:var(--muted)}
+  .notecard{padding:12px;margin-top:16px}
+  .notecard .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--red);margin-bottom:4px}
+  .notecard .txt{font-size:13px;color:var(--light);white-space:pre-wrap;line-height:1.5}
+  .spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .pulse{animation:pl 1.4s ease-in-out infinite}
+  @keyframes pl{0%,100%{opacity:1}50%{opacity:.55}}
+  .kb{padding:14px;max-width:820px}
+  .kb .kh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .kb .kt{font-weight:700;font-size:14px}
+  .kb .kw{font-size:11px;color:var(--muted);margin-top:6px}
+  .kb .kc{font-size:13px;color:var(--light);margin-top:8px;white-space:pre-wrap;line-height:1.5}
+  .kb.fresh{border-color:rgba(61,214,140,.5);box-shadow:0 0 0 1px rgba(61,214,140,.25)}
+  .resolvebox{margin-top:20px;border-top:1px solid rgba(255,255,255,.1);padding-top:16px}
+  .resolvebox .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--info);margin-bottom:8px}
+  .resolvebox textarea{width:100%;min-height:120px;background:var(--card);color:#E6EEF0;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:10px;font:inherit;font-size:13px;resize:vertical}
+  .resolvebox .opt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--light)}
+  .resolvebox .actions{display:flex;gap:8px;margin-top:12px}
+  .btn2{padding:8px 16px;border-radius:8px;background:var(--info);color:#04222f;font-weight:700;border:0;cursor:pointer;font-size:13px}
+  .btn2:disabled{opacity:.5;cursor:default}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:60}
+  .modal{width:580px;max-width:94vw;background:var(--bg);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:24px}
+  .modal .mh{display:flex;justify-content:space-between;align-items:center}
+  .modal h2{font-size:18px;font-weight:800;margin:0}
+  .modal .close{background:0;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
+  .modal .hint{font-size:12.5px;color:var(--muted);margin:6px 0 4px}
+  .field{margin-top:14px}
+  .field label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+  .field input,.field textarea,.field select{width:100%;background:var(--card);color:#E6EEF0;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:9px 10px;font:inherit;font-size:13px}
+  .field textarea{min-height:96px;resize:vertical}
+  .field.row2{display:flex;gap:12px}
+  .field.row2>div{flex:1}
+  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+  .dash{margin-bottom:16px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  .kpi{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 14px}
+  .kpi .kv{font-size:26px;font-weight:800;color:#E6EEF0;line-height:1}
+  .kpi .kl{font-size:10.5px;color:var(--muted);margin-top:7px;text-transform:uppercase;letter-spacing:.05em}
+  .kpi.k-ok .kv{color:#3DD68C}.kpi.k-info .kv{color:#4CC3FF}.kpi.k-warn .kv{color:#F5A623}.kpi.k-blue .kv{color:#7FA8FF}
+  .charts{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
+  .chart{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;flex:1;min-width:280px}
+  .chart h4{margin:0 0 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+  .donutwrap{display:flex;align-items:center;gap:20px}
+  .lgs{display:flex;flex-direction:column;gap:8px}
+  .lg{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--light)}
+  .lg b{color:#E6EEF0}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .dot.ok{background:#3DD68C}.dot.blue{background:#7FA8FF}
+  .barrow{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:12.5px}
+  .barrow .bl{width:96px;color:var(--muted);text-align:right;white-space:nowrap}
+  .barrow .bt{flex:1;background:rgba(255,255,255,.06);border-radius:6px;height:15px;overflow:hidden}
+  .barrow .bf{display:block;height:100%;border-radius:6px;min-width:2px;transition:width .4s ease}
+  .barrow .bn{width:24px;color:var(--light);font-weight:700;text-align:right}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ---- Interface text (English is the default; Portuguese is optional) ----------------
+const I18N = {
+  en: {
+    docTitle: "IT Helpdesk — Autonomous Agent",
+    brandMark: "IT HELPDESK", brandSub: "· Autonomous Agent",
+    openCount: "{n} open", resolvedByAgent: "{n} resolved by the agent",
+    newTicket: "+ New ticket", resetDemo: "↻ Reset demo", resetting: "Resetting…",
+    runAgent: "▶ Run agent", agentRunning: "Agent running…",
+    analysts: "IT analysts", noAnalysts: "No analysts.", queueLoad: "{n} in queue",
+    tabQueue: "ServiceNow queue", tabKb: "Knowledge base", tabGmail: "Gmail", tabSlack: "Slack", tabAudit: "Audit trail",
+    emptyQueue: "The queue is empty.", emptyKb: "The knowledge base is empty.",
+    emptyEmail: "No e-mails sent yet.", emptySlack: "No Slack messages yet.", emptyAudit: "No events yet.",
+    resolvedAgentNote: "✓ Resolved by the agent (knowledge base)", escalatedNote: "✓ Escalated to an analyst",
+    fresh: "new", to: "To:",
+    kpiTotal: "Total tickets", kpiOpen: "Open", kpiEscalated: "Escalated to a person",
+    kpiAi: "Resolved by AI", kpiTeam: "Resolved by the team", kpiRate: "Automation rate",
+    donutTitle: "Resolution: AI vs. team", viaAi: "via AI", legendAi: "Agent (AI)", legendTeam: "IT team",
+    totalResolved: "{n} tickets resolved in total", barsTitle: "Tickets by status",
+    barNew: "New", barAssigned: "Assigned", barReplied: "Replied", barResolved: "Resolved",
+    st_new: "new", st_open: "open", st_assigned: "assigned", st_replied: "replied", st_resolved: "resolved",
+    analystReply: "Analyst reply", resolvePlaceholder: "Describe the fix you applied to this ticket...",
+    publishKb: "Publish this fix to the knowledge base", resolveBtn: "Resolve and publish to KB",
+    sending: "Sending…", demoLearning: "Demonstrate learning",
+    demoLearningHint: "Simulate a new employee opening a ticket with the same problem. The agent should now resolve it on its own.",
+    simulateBtn: "+ Simulate a new ticket with this problem", creating: "Creating…",
+    requester: "Requester:", resolutionNote: "Resolution note",
+    alertWriteFirst: "Write the analyst reply before resolving.",
+    confirmReset: "Reset the demo to its initial state?\n\nThis clears the e-mails, Slack messages, audit trail and articles created live, and restores the original queue.",
+    modalTitle: "New IT ticket",
+    modalHint: "Open a ticket as if you were an employee. Then click ▶ Run agent to watch the agent resolve it.",
+    fSubject: "Subject", fDescription: "Description", fCategory: "Category", fPriority: "Priority",
+    cancel: "Cancel", openTicket: "Open ticket", opening: "Opening…",
+    fillFields: "Fill in the subject and the description.",
+    prefillSubject: "Zebra scanner in store 210 fails with error X-45",
+    prefillDesc: "The Zebra scanner in store 210 shows error X-45 when I sync the inventory with the WMS. I restarted the device and it still happens. A colleague in another branch had the same problem.",
+    langLabel: "Language"
+  },
+  pt: {
+    docTitle: "Helpdesk de TI — Agente Autônomo",
+    brandMark: "HELPDESK DE TI", brandSub: "· Agente Autônomo",
+    openCount: "{n} abertos", resolvedByAgent: "{n} resolvidos pelo agente",
+    newTicket: "+ Novo chamado", resetDemo: "↻ Resetar demo", resetting: "Resetando…",
+    runAgent: "▶ Rodar agente", agentRunning: "Agente rodando…",
+    analysts: "Analistas de TI", noAnalysts: "Sem analistas.", queueLoad: "{n} na fila",
+    tabQueue: "Fila ServiceNow", tabKb: "Base de conhecimento", tabGmail: "Gmail", tabSlack: "Slack", tabAudit: "Auditoria",
+    emptyQueue: "A fila está vazia.", emptyKb: "A base de conhecimento está vazia.",
+    emptyEmail: "Nenhum e-mail enviado ainda.", emptySlack: "Nenhuma mensagem no Slack ainda.", emptyAudit: "Nenhum evento ainda.",
+    resolvedAgentNote: "✓ Resolvido pelo agente (base de conhecimento)", escalatedNote: "✓ Encaminhado para um analista",
+    fresh: "novo", to: "Para:",
+    kpiTotal: "Chamados totais", kpiOpen: "Em aberto", kpiEscalated: "Escalados para pessoa",
+    kpiAi: "Resolvidos pela IA", kpiTeam: "Resolvidos pelo time", kpiRate: "Taxa de automação",
+    donutTitle: "Resolução: IA x time", viaAi: "via IA", legendAi: "Agente (IA)", legendTeam: "Time de TI",
+    totalResolved: "{n} chamados resolvidos no total", barsTitle: "Chamados por status",
+    barNew: "Novos", barAssigned: "Atribuídos", barReplied: "Respondidos", barResolved: "Resolvidos",
+    st_new: "novo", st_open: "aberto", st_assigned: "atribuído", st_replied: "respondido", st_resolved: "resolvido",
+    analystReply: "Resposta do analista", resolvePlaceholder: "Descreva a solução aplicada a este chamado...",
+    publishKb: "Publicar esta solução na base de conhecimento", resolveBtn: "Resolver e publicar na base",
+    sending: "Enviando…", demoLearning: "Demonstrar aprendizado",
+    demoLearningHint: "Simule um novo funcionário abrindo um chamado com o mesmo problema. O agente deve resolvê-lo sozinho.",
+    simulateBtn: "+ Simular novo chamado com este problema", creating: "Criando…",
+    requester: "Solicitante:", resolutionNote: "Nota de resolução",
+    alertWriteFirst: "Escreva a resposta do analista antes de resolver.",
+    confirmReset: "Resetar a demo ao estado inicial?\n\nIsso limpa os e-mails, as mensagens do Slack, a auditoria e os artigos criados ao vivo, e recoloca a fila original.",
+    modalTitle: "Novo chamado de TI",
+    modalHint: "Abra um chamado como se fosse um funcionário. Depois clique em ▶ Rodar agente para ver o agente resolvê-lo.",
+    fSubject: "Assunto", fDescription: "Descrição", fCategory: "Categoria", fPriority: "Prioridade",
+    cancel: "Cancelar", openTicket: "Abrir chamado", opening: "Abrindo…",
+    fillFields: "Preencha o assunto e a descrição.",
+    prefillSubject: "Scanner Zebra da loja 210 falha com erro X-45",
+    prefillDesc: "O scanner Zebra da loja 210 mostra o erro X-45 quando sincronizo o inventário com o WMS. Reiniciei o aparelho e continua. Um colega de outra filial teve o mesmo problema.",
+    langLabel: "Idioma"
+  }
+};
+
+const STATUS_KEY = {new:"st_new", open:"st_open", assigned:"st_assigned", replied:"st_replied", resolved:"st_resolved"};
+const STATUS_CLASS = {new:"b-info", open:"b-info", assigned:"b-warning", replied:"b-success", resolved:"b-success"};
+const state = {data:null, tab:"queue", selected:null, running:false, lang:"en"};
+
+function tr(key, vars){
+  let s = (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+  if(vars){ for(const k in vars){ s = s.replace("{"+k+"}", vars[k]); } }
+  return s;
+}
+function statusLabel(s){ return STATUS_KEY[s] ? tr(STATUS_KEY[s]) : String(s||""); }
+
+function initLang(){
+  // Language precedence: ?lang= in the URL, then the last choice saved in this browser, then English.
+  const q = new URLSearchParams(location.search).get("lang");
+  const saved = localStorage.getItem("helpdesk-lang");
+  const pick = (q || saved || "en").toLowerCase();
+  state.lang = pick.startsWith("pt") ? "pt" : "en";
+  if(q) localStorage.setItem("helpdesk-lang", state.lang);
+  applyLangChrome();
+}
+function applyLangChrome(){
+  document.documentElement.lang = state.lang === "pt" ? "pt-BR" : "en";
+  document.title = tr("docTitle");
+}
+function setLang(l){
+  state.lang = l;
+  localStorage.setItem("helpdesk-lang", l);
+  applyLangChrome();
+  render();
+}
+
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function timeAgo(ts){
+  if(!ts) return "";
+  let str = String(ts).trim().replace(" ","T");
+  // Only treat it as UTC (append "Z") when the text has no timezone yet.
+  if(!/[Zz]$|[+-]\d\d:?\d\d$/.test(str)) str += "Z";
+  const d = new Date(str);
+  if(isNaN(d.getTime())) return "";
+  let s = Math.max(0, Math.floor((Date.now()-d.getTime())/1000));
+  if(s<60) return s+"s";
+  if(s<3600) return Math.floor(s/60)+"min";
+  return Math.floor(s/3600)+"h";
+}
+
+async function refresh(){
+  // Do not re-render while the analyst types a reply or fills in a new ticket (avoids losing focus/text).
+  if(state.showCreate) return;
+  if(document.activeElement && document.activeElement.id==="resoltext") return;
+  try{
+    const r = await fetch("/api/state");
+    if(r.ok){ state.data = await r.json(); render(); }
+  }catch(e){/* ignore */}
+}
+
+async function refreshNow(){
+  try{ const r = await fetch("/api/state"); if(r.ok){ state.data = await r.json(); } }catch(e){}
+}
+
+async function runAgent(){
+  state.running = true; render();
+  try{ await fetch("/api/agent/run?lang="+encodeURIComponent(state.lang), {method:"POST"}); }catch(e){}
+  // Stays in the "running" state for a few seconds; polling shows the progress.
+  setTimeout(()=>{ state.running=false; render(); }, 6000);
+}
+
+async function resolveHuman(ticketId){
+  const ta = document.getElementById("resoltext");
+  const resolution = ((ta && ta.value) || state.resolDraft || "").trim();
+  if(!resolution){ alert(tr("alertWriteFirst")); return; }
+  const pub = document.getElementById("pubkb");
+  const publish_kb = pub ? pub.checked : true;
+  state.resolving = true; render();
+  try{
+    await fetch("/api/ticket/resolve-human", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ticket_id: ticketId, resolution, publish_kb})});
+    state.resolDraft = "";
+  }catch(e){}
+  state.resolving = false;
+  await refreshNow(); render();
+}
+
+async function resetDemo(){
+  if(!confirm(tr("confirmReset"))) return;
+  state.resetting = true; render();
+  try{ await fetch("/api/demo/reset", {method:"POST"}); }catch(e){}
+  state.resetting = false;
+  state.selected=null; state.selectedObj=null; state.resolDraft=""; state.tab="queue";
+  await refreshNow(); render();
+}
+
+async function spawnSimilar(ticketId){
+  state.spawning = true; render();
+  try{
+    await fetch("/api/ticket/spawn-similar", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ticket_id: ticketId})});
+  }catch(e){}
+  state.spawning = false;
+  state.selected = null; state.selectedObj = null; state.tab = "queue";
+  await refreshNow(); render();
+}
+
+function openCreate(){
+  // Pre-filled with a problem similar to the escalated ticket (Zebra scanner / error X-45), so the
+  // agent can be shown resolving it on its own after the human has published the article.
+  if(!state.createDraft){
+    state.createDraft = {
+      subject: tr("prefillSubject"),
+      description: tr("prefillDesc"),
+      subcategory: "hardware",
+      priority: "P2"
+    };
+  }
+  state.showCreate = true; render();
+}
+
+async function createTicket(){
+  const subj = ((document.getElementById("c_subject")||{}).value||"").trim();
+  const desc = ((document.getElementById("c_desc")||{}).value||"").trim();
+  const sub  = ((document.getElementById("c_sub")||{}).value||"general").trim();
+  const prio = ((document.getElementById("c_prio")||{}).value||"P3");
+  if(!subj || !desc){ alert(tr("fillFields")); return; }
+  state.createDraft = {subject:subj, description:desc, subcategory:sub, priority:prio};
+  state.creating = true; render();
+  try{
+    await fetch("/api/ticket/create", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({subject:subj, description:desc, subcategory:sub, priority:prio})});
+    state.createDraft = null;
+  }catch(e){}
+  state.creating = false; state.showCreate = false; state.tab = "queue";
+  await refreshNow(); render();
+}
+
+function badge(text, cls){ return '<span class="badge '+cls+'">'+esc(text)+'</span>'; }
+
+function kpi(label, val, cls){
+  return '<div class="kpi '+(cls||"")+'"><div class="kv">'+val+'</div><div class="kl">'+label+'</div></div>';
+}
+
+// KPI panel and charts at the top of the queue (AI vs. team comparison + status distribution).
+function dashboardHTML(tickets){
+  const st = s => tickets.filter(t=>t.status===s).length;
+  const openN = tickets.filter(t=>["new","open"].includes(t.status)).length;
+  const escalated = tickets.filter(t=>t.status==="assigned" && !t.resolution_source).length;
+  const iaN = tickets.filter(t=>t.resolution_source==="kb").length;
+  const humanN = tickets.filter(t=>t.resolution_source==="analyst").length;
+  const resolvedN = iaN + humanN;
+  const autoRate = resolvedN ? Math.round(iaN/resolvedN*100) : 0;
+
+  const kpis = '<div class="kpis">'+
+    kpi(tr("kpiTotal"), tickets.length)+
+    kpi(tr("kpiOpen"), openN, "k-info")+
+    kpi(tr("kpiEscalated"), escalated, "k-warn")+
+    kpi(tr("kpiAi"), iaN, "k-ok")+
+    kpi(tr("kpiTeam"), humanN, "k-blue")+
+    kpi(tr("kpiRate"), autoRate+"%", "k-ok")+
+  '</div>';
+
+  // Donut: AI vs. team
+  const C = 2*Math.PI*52;
+  const iaLen = resolvedN ? C*(iaN/resolvedN) : 0;
+  const huLen = resolvedN ? C*(humanN/resolvedN) : 0;
+  const donut = '<div class="chart"><h4>'+tr("donutTitle")+'</h4><div class="donutwrap">'+
+    '<svg viewBox="0 0 140 140" width="132" height="132">'+
+      '<circle cx="70" cy="70" r="52" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16"/>'+
+      '<circle cx="70" cy="70" r="52" fill="none" stroke="#3DD68C" stroke-width="16" stroke-linecap="butt" stroke-dasharray="'+iaLen+' '+(C-iaLen)+'" transform="rotate(-90 70 70)"/>'+
+      '<circle cx="70" cy="70" r="52" fill="none" stroke="#7FA8FF" stroke-width="16" stroke-linecap="butt" stroke-dasharray="'+huLen+' '+(C-huLen)+'" stroke-dashoffset="'+(-iaLen)+'" transform="rotate(-90 70 70)"/>'+
+      '<text x="70" y="66" text-anchor="middle" fill="#E6EEF0" font-size="26" font-weight="800">'+autoRate+'%</text>'+
+      '<text x="70" y="87" text-anchor="middle" fill="#9EB7BE" font-size="11">'+tr("viaAi")+'</text>'+
+    '</svg>'+
+    '<div class="lgs">'+
+      '<div class="lg"><span class="dot ok"></span>'+tr("legendAi")+' &#183; <b>'+iaN+'</b></div>'+
+      '<div class="lg"><span class="dot blue"></span>'+tr("legendTeam")+' &#183; <b>'+humanN+'</b></div>'+
+      '<div class="lg" style="color:var(--muted);font-size:12px">'+tr("totalResolved", {n: resolvedN})+'</div>'+
+    '</div>'+
+  '</div></div>';
+
+  // Bars by status
+  const rows = [["new",tr("barNew"),"#4CC3FF"],["assigned",tr("barAssigned"),"#F5A623"],
+                ["replied",tr("barReplied"),"#3DD68C"],["resolved",tr("barResolved"),"#3DD68C"]];
+  const counts = rows.map(r=>st(r[0]));
+  const mx = Math.max(1, ...counts);
+  const bars = '<div class="chart"><h4>'+tr("barsTitle")+'</h4>'+
+    rows.map((r,i)=>{
+      const w = Math.round(counts[i]/mx*100);
+      return '<div class="barrow"><span class="bl">'+r[1]+'</span>'+
+        '<span class="bt"><span class="bf" style="width:'+w+'%;background:'+r[2]+'"></span></span>'+
+        '<span class="bn">'+counts[i]+'</span></div>';
+    }).join("")+
+  '</div>';
+
+  return '<div class="dash">'+kpis+'<div class="charts">'+donut+bars+'</div></div>';
+}
+
+function render(){
+  const d = state.data || {};
+  const tickets = d.tickets||[], analysts = d.analysts||[], emails = d.emails||[], slack = d.slack||[], audit = d.audit||[], kb = d.kb||[];
+  const openCount = tickets.filter(t=>["new","open"].includes(t.status)).length;
+  const resolvedByAgent = tickets.filter(t=>t.resolution_source==="kb").length;
+
+  const sidebar = analysts.map(a=>(
+    '<div class="card analyst">'+
+      '<div class="row"><span class="nm">'+esc(a.name)+'</span>'+
+        badge(tr("queueLoad", {n: a.open_tickets}), a.open_tickets===0?"b-success":"b-muted")+'</div>'+
+      '<div class="meta">'+esc(a.specialties||"")+'</div>'+
+      '<div class="meta">'+esc(a.slack_user_id||"")+'</div>'+
+    '</div>'
+  )).join("") || '<div class="empty">'+tr("noAnalysts")+'</div>';
+
+  const tabs = [["queue",tr("tabQueue")+" ("+tickets.length+")"],["kb",tr("tabKb")+" ("+kb.length+")"],
+                ["gmail",tr("tabGmail")+" ("+emails.length+")"],
+                ["slack",tr("tabSlack")+" ("+slack.length+")"],["audit",tr("tabAudit")+" ("+audit.length+")"]]
+    .map(([k,l])=>'<button class="tab'+(state.tab===k?" active":"")+'" data-tab="'+k+'">'+esc(l)+'</button>').join("");
+
+  let content = "";
+  if(state.tab==="queue"){
+    content = dashboardHTML(tickets) + '<div class="grid">'+ (tickets.map(t=>(
+      '<div class="card ticket" data-ticket="'+esc(t.ticket_id)+'">'+
+        '<div class="top"><div class="lft">'+
+          '<span class="tid mono">'+esc(t.ticket_id)+'</span>'+
+          '<span class="prio p-'+esc(t.priority)+'">'+esc(t.priority)+'</span>'+
+          '<span class="subj">'+esc(t.subject)+'</span>'+
+        '</div><div class="rgt">'+
+          (t.assigned_to?badge(t.assigned_to,"b-muted"):"")+
+          badge(statusLabel(t.status), STATUS_CLASS[t.status]||"b-muted")+
+        '</div></div>'+
+        '<div class="desc">'+esc(t.description)+'</div>'+
+        (t.resolution_source?('<div class="resolved">'+(t.resolution_source==="kb"?tr("resolvedAgentNote"):tr("escalatedNote"))+'</div>'):"")+
+      '</div>'
+    )).join("") || '<div class="empty">'+tr("emptyQueue")+'</div>') +'</div>';
+  } else if(state.tab==="kb"){
+    content = '<div class="grid">'+ (kb.map(a=>{
+      const fresh = String(a.article_id||"").startsWith("KB-RT-");
+      return '<div class="card kb'+(fresh?" fresh":"")+'">'+
+        '<div class="kh"><span class="kt">'+esc(a.title)+'</span>'+
+          '<span>'+(fresh?badge(tr("fresh"),"b-success"):"")+badge(a.category||"", "b-muted")+'</span>'+
+        '</div>'+
+        (a.keywords?('<div class="kw">'+esc(a.keywords)+'</div>'):"")+
+        '<div class="kc">'+esc(a.content)+'</div>'+
+      '</div>';
+    }).join("") || '<div class="empty">'+tr("emptyKb")+'</div>') +'</div>';
+  } else if(state.tab==="gmail"){
+    content = '<div class="grid">'+ (emails.map(e=>(
+      '<div class="card email">'+
+        '<div class="er"><span>'+tr("to")+' '+esc(e.to_email)+'</span><span>'+timeAgo(e.created_at)+'</span></div>'+
+        '<div class="es">'+esc(e.subject)+'</div>'+
+        '<div class="eb">'+esc(e.body)+'</div>'+
+        (e.ticket_id?('<div class="etid mono">'+esc(e.ticket_id)+'</div>'):"")+
+      '</div>'
+    )).join("") || '<div class="empty">'+tr("emptyEmail")+'</div>') +'</div>';
+  } else if(state.tab==="slack"){
+    content = '<div class="grid">'+ (slack.map(m=>(
+      '<div class="card slack">'+
+        '<div class="sr"><span class="ch">'+esc(m.channel)+'</span><span style="color:var(--muted)">'+timeAgo(m.created_at)+'</span></div>'+
+        '<div class="st">'+esc(m.text)+'</div>'+
+      '</div>'
+    )).join("") || '<div class="empty">'+tr("emptySlack")+'</div>') +'</div>';
+  } else {
+    content = '<div class="grid">'+ (audit.map(a=>(
+      '<div class="auditrow">'+
+        '<span class="t">'+timeAgo(a.created_at)+'</span>'+
+        badge(a.action_type, a.action_type==="write"?"b-red":"b-info")+
+        '<span class="tk mono">'+esc(a.ticket_id||"")+'</span>'+
+        '<span class="stp">'+esc(a.step||"")+'</span>'+
+        '<span class="out">'+esc(a.outcome||"")+'</span>'+
+      '</div>'
+    )).join("") || '<div class="empty">'+tr("emptyAudit")+'</div>') +'</div>';
+  }
+
+  let drawer = "";
+  if(state.selected){
+    const t = tickets.find(x=>x.ticket_id===state.selected) || state.selectedObj;
+    if(t){
+      // Escalated ticket (assigned to a human analyst, not yet resolved) -> reply form.
+      const escalated = t.status==="assigned" && !t.resolution_source;
+      const resolved = t.status==="resolved";
+      let extra = "";
+      if(escalated){
+        extra = '<div class="resolvebox">'+
+          '<div class="lbl">'+tr("analystReply")+'</div>'+
+          '<textarea id="resoltext" placeholder="'+esc(tr("resolvePlaceholder"))+'">'+esc(state.resolDraft||"")+'</textarea>'+
+          '<label class="opt"><input type="checkbox" id="pubkb" '+(state.pubkb!==false?"checked":"")+'/> '+tr("publishKb")+'</label>'+
+          '<div class="actions">'+
+            '<button class="btn2" id="resolvebtn"'+(state.resolving?" disabled":"")+'>'+
+              (state.resolving?'<span class="spin"></span>'+tr("sending"):tr("resolveBtn"))+'</button>'+
+          '</div>'+
+        '</div>';
+      } else if(resolved){
+        extra = '<div class="resolvebox">'+
+          '<div class="lbl">'+tr("demoLearning")+'</div>'+
+          '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">'+tr("demoLearningHint")+'</div>'+
+          '<div class="actions"><button class="btn-ghost" id="spawnbtn"'+(state.spawning?" disabled":"")+'>'+
+            (state.spawning?'<span class="spin"></span>'+tr("creating"):tr("simulateBtn"))+'</button></div>'+
+        '</div>';
+      }
+      drawer = '<div class="drawer-bg" data-close="1"><div class="drawer">'+
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
+          '<div><div class="tid mono">'+esc(t.ticket_id)+'</div><h2>'+esc(t.subject)+'</h2></div>'+
+          '<button class="close" data-close="1">&times;</button>'+
+        '</div>'+
+        '<div class="badges">'+badge(t.priority,"p-"+t.priority+" b-muted")+badge(statusLabel(t.status), STATUS_CLASS[t.status]||"b-muted")+
+          (t.assigned_to?badge("→ "+t.assigned_to,"b-muted"):"")+'</div>'+
+        '<div class="dsc">'+esc(t.description)+'</div>'+
+        '<div class="req">'+tr("requester")+' '+esc(t.requester_name)+' &lt;'+esc(t.requester_email)+'&gt;</div>'+
+        (t.resolution_note?('<div class="card notecard"><div class="lbl">'+tr("resolutionNote")+'</div><div class="txt">'+esc(t.resolution_note)+'</div></div>'):"")+
+        extra+
+      '</div></div>';
+    }
+  }
+
+  let modal = "";
+  if(state.showCreate){
+    const c = state.createDraft || {};
+    const prios = ["P1","P2","P3","P4"];
+    modal = '<div class="modal-bg" data-mclose="1"><div class="modal">'+
+      '<div class="mh"><h2>'+tr("modalTitle")+'</h2><button class="close" data-mclose="1">&times;</button></div>'+
+      '<div class="hint">'+tr("modalHint")+'</div>'+
+      '<div class="field"><label>'+tr("fSubject")+'</label><input id="c_subject" value="'+esc(c.subject||"")+'"/></div>'+
+      '<div class="field"><label>'+tr("fDescription")+'</label><textarea id="c_desc">'+esc(c.description||"")+'</textarea></div>'+
+      '<div class="field row2">'+
+        '<div><label>'+tr("fCategory")+'</label><input id="c_sub" value="'+esc(c.subcategory||"hardware")+'"/></div>'+
+        '<div><label>'+tr("fPriority")+'</label><select id="c_prio">'+prios.map(p=>'<option'+((c.priority||"P2")===p?" selected":"")+'>'+p+'</option>').join("")+'</select></div>'+
+      '</div>'+
+      '<div class="actions">'+
+        '<button class="btn-ghost" data-mclose="1">'+tr("cancel")+'</button>'+
+        '<button class="btn2" id="createbtn"'+(state.creating?" disabled":"")+'>'+
+          (state.creating?'<span class="spin"></span>'+tr("opening"):tr("openTicket"))+'</button>'+
+      '</div>'+
+    '</div></div>';
+  }
+
+  const langSwitch = '<div class="lang" role="group" aria-label="'+tr("langLabel")+'">'+
+    '<button data-lang="en" class="'+(state.lang==="en"?"on":"")+'">EN</button>'+
+    '<button data-lang="pt" class="'+(state.lang==="pt"?"on":"")+'">PT</button>'+
+  '</div>';
+
+  document.getElementById("app").innerHTML =
+    '<header class="header">'+
+      '<div class="brand"><span class="marca">'+tr("brandMark")+'</span><span class="sub">'+tr("brandSub")+'</span></div>'+
+      '<div class="hstats">'+
+        '<span>'+tr("openCount", {n: openCount})+'</span>'+
+        '<span class="ok">'+tr("resolvedByAgent", {n: resolvedByAgent})+'</span>'+
+        '<button class="btn-ghost" id="newbtn">'+tr("newTicket")+'</button>'+
+        '<button class="btn-ghost" id="resetbtn"'+(state.resetting?" disabled":"")+'>'+
+          (state.resetting?'<span class="spin"></span>'+tr("resetting"):tr("resetDemo"))+
+        '</button>'+
+        '<button class="btn'+(state.running?" pulse":"")+'" id="runbtn"'+(state.running?" disabled":"")+'>'+
+          (state.running?'<span class="spin"></span>'+tr("agentRunning"):tr("runAgent"))+
+        '</button>'+
+        langSwitch+
+      '</div>'+
+    '</header>'+
+    '<div class="body">'+
+      '<aside class="sidebar"><h3>'+tr("analysts")+'</h3>'+sidebar+'</aside>'+
+      '<main class="main"><nav class="tabs">'+tabs+'</nav><div class="content">'+content+'</div></main>'+
+    '</div>'+ drawer + modal;
+
+  // handlers
+  document.querySelectorAll("[data-lang]").forEach(el=>el.onclick=()=>setLang(el.getAttribute("data-lang")));
+  const rb = document.getElementById("runbtn");
+  if(rb) rb.onclick = runAgent;
+  const rsb = document.getElementById("resetbtn");
+  if(rsb) rsb.onclick = resetDemo;
+  const nb = document.getElementById("newbtn");
+  if(nb) nb.onclick = openCreate;
+  document.querySelectorAll("[data-mclose]").forEach(el=>el.onclick=(e)=>{
+    if(e.target.getAttribute("data-mclose")){ state.showCreate=false; render(); }
+  });
+  const cbtn = document.getElementById("createbtn");
+  if(cbtn) cbtn.onclick = createTicket;
+  const csj = document.getElementById("c_subject");
+  if(csj) csj.oninput = ()=>{ state.createDraft.subject = csj.value; };
+  const cds = document.getElementById("c_desc");
+  if(cds) cds.oninput = ()=>{ state.createDraft.description = cds.value; };
+  const csb = document.getElementById("c_sub");
+  if(csb) csb.oninput = ()=>{ state.createDraft.subcategory = csb.value; };
+  const cpr = document.getElementById("c_prio");
+  if(cpr) cpr.onchange = ()=>{ state.createDraft.priority = cpr.value; };
+  document.querySelectorAll("[data-tab]").forEach(el=>el.onclick=()=>{state.tab=el.getAttribute("data-tab");render();});
+  document.querySelectorAll("[data-ticket]").forEach(el=>el.onclick=()=>{
+    const id = el.getAttribute("data-ticket");
+    state.selected = id; state.selectedObj = (state.data.tickets||[]).find(x=>x.ticket_id===id); render();
+  });
+  document.querySelectorAll("[data-close]").forEach(el=>el.onclick=(e)=>{
+    if(e.target.getAttribute("data-close")){ state.selected=null; state.selectedObj=null; state.resolDraft=""; render(); }
+  });
+  const ta = document.getElementById("resoltext");
+  if(ta) ta.oninput = ()=>{ state.resolDraft = ta.value; };
+  const pk = document.getElementById("pubkb");
+  if(pk) pk.onchange = ()=>{ state.pubkb = pk.checked; };
+  const resb = document.getElementById("resolvebtn");
+  if(resb) resb.onclick = ()=>resolveHuman(state.selected);
+  const spb = document.getElementById("spawnbtn");
+  if(spb) spb.onclick = ()=>spawnSimilar(state.selected);
+}
+
+initLang();
+render();
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>
