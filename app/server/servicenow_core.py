@@ -175,7 +175,41 @@ def search_kb(question: str, num_results: int = 3) -> list[dict]:
     rows = res.result.data_array if (res.result and res.result.data_array) else []
     for r in rows:
         out.append({"article_id": r[0], "title": r[1], "category": r[2], "content": r[3], "score": r[-1]})
-    return out
+    return _recent_articles(question, {o["article_id"] for o in out}) + out
+
+
+_STOP = {"the", "and", "for", "with", "when", "during", "does", "not", "my", "on", "in", "of", "to", "a",
+         "an", "is", "it", "i", "how", "do", "o", "a", "de", "da", "do", "e", "em", "no", "na", "com", "para",
+         "não", "nao", "meu", "minha", "um", "uma", "erro", "error"}
+
+
+def _words(text: str) -> set[str]:
+    import re
+    return {w for w in re.findall(r"[\w-]+", (text or "").lower()) if len(w) > 1 and w not in _STOP}
+
+
+def _recent_articles(question: str, seen: set[str]) -> list[dict]:
+    """Articles published by analysts at runtime (KB-RT-*) that the index has not picked up yet.
+
+    The index syncs on demand (TRIGGERED), and the app's service principal cannot trigger the sync,
+    so a just-published article would only become searchable at the next sync. To keep the learning
+    loop immediate, runtime articles are also matched here by keyword overlap with the question."""
+    try:
+        rows = query(f"SELECT article_id, title, category, content, keywords FROM {FQ('kb_articles')} "
+                     "WHERE article_id LIKE 'KB-RT-%' ORDER BY updated_at DESC LIMIT 50")
+    except Exception:  # noqa: BLE001
+        return []
+    q = _words(question)
+    found = []
+    for r in rows:
+        if r["article_id"] in seen:
+            continue
+        hits = q & _words(f"{r.get('title', '')} {r.get('keywords', '')}")
+        if len(hits) >= 2:
+            found.append({"article_id": r["article_id"], "title": r["title"], "category": r["category"],
+                          "content": r["content"], "score": round(0.5 + 0.1 * len(hits), 2),
+                          "source": "published by an analyst, not yet in the Vector Search index"})
+    return found[:2]
 
 
 # ---- Flywheel: human resolution + knowledge capture --------------------------
