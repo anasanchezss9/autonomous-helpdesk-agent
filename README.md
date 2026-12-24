@@ -90,9 +90,11 @@ Between demo rounds, click **Reset demo** in the app (or run `setup.py` again).
 ## Known limitations
 
 - **Knowledge-base updates from the UI.** When an analyst publishes a resolution, the article is written to the table
-  and the app asks Vector Search to sync. In our tests that sync call from the app's service principal failed silently,
-  so the new article did not reach the index on its own. A manual sync from an admin profile worked. Check that the app
-  service principal can manage the index before relying on the "learn from the analyst" loop.
+  and the app asks Vector Search to sync. The index syncs on demand, and the app's service principal is denied that
+  sync even with MANAGE on the index and CAN_RUN on its pipeline; the app now reports the result in the audit trail
+  (`index_sync`). So the "learn from the analyst" loop works right away, `search_kb` also matches articles published at
+  runtime (`KB-RT-*`) by keyword overlap until the next sync, run by the index owner (or switch the index to a
+  continuous pipeline, at a higher cost).
 - **Permissions.** The agent can close and reassign any ticket. There is no row-level security and no per-user
   identity. A real deployment should separate the roles that close tickets from those that reassign them.
 - **Simulated channels.** E-mail and Slack are tables. Connecting them to real systems means replacing the

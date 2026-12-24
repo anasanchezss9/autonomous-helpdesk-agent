@@ -85,10 +85,11 @@ Entre rodadas da demo, clique em **Resetar demo** no app (ou rode `setup.py` de 
 ## Limitações conhecidas
 
 - **Atualização da base pela interface.** Quando um analista publica uma solução, o artigo é gravado na tabela e o
-  app pede ao Vector Search que sincronize. Nos nossos testes essa chamada, feita pelo service principal do app,
-  falhou sem aviso, e o artigo novo não chegou ao índice sozinho. Uma sincronização manual, com um perfil de
-  administrador, funcionou. Confirme que o service principal pode gerenciar o índice antes de depender do laço
-  "aprender com o analista".
+  app pede ao Vector Search que sincronize. O índice sincroniza sob demanda, e o service principal do app tem essa
+  sincronização negada mesmo com MANAGE no índice e CAN_RUN no pipeline dele; o app registra o resultado na trilha
+  de auditoria (`index_sync`). Para o laço "aprender com o analista" funcionar na hora, o `search_kb` também encontra
+  os artigos publicados em tempo de execução (`KB-RT-*`) por palavras em comum, até a próxima sincronização feita
+  pelo dono do índice (ou troque o índice para pipeline contínuo, que custa mais).
 - **Permissões.** O agente pode fechar e reatribuir qualquer chamado. Não há segurança em nível de linha nem identidade
   por usuário. Num cenário real, quem fecha e quem reatribui devem ser perfis diferentes.
 - **Canais simulados.** E-mail e Slack são tabelas. Para conectar a sistemas reais, troque as funções de
