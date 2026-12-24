@@ -203,13 +203,14 @@ def add_kb_article(title: str, category: str, content: str, keywords: str = "", 
         f"timestamp'{_now():%Y-%m-%d %H:%M:%S}')"
     )
     # A CONTINUOUS index picks the change up within seconds; the explicit sync is only a nudge.
+    sync = "ok"
     try:
         get_workspace_client().vector_search_indexes.sync_index(VS_INDEX)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as e:  # noqa: BLE001
+        sync = f"{type(e).__name__}: {e}"[:300]
     log_action(source_ticket or aid, "kb_capture", "write", "new article published to the knowledge base",
-               {"article_id": aid, "title": title})
-    return {"ok": True, "article_id": aid, "title": title}
+               {"article_id": aid, "title": title, "index_sync": sync})
+    return {"ok": True, "article_id": aid, "title": title, "index_sync": sync}
 
 
 def create_ticket(subject: str, description: str, subcategory: str = "general", priority: str = "P3",
