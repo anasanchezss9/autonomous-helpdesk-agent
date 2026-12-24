@@ -92,7 +92,7 @@ Between demo rounds, click **Reset demo** in the app (or run `setup.py` again).
 - **Knowledge-base updates from the UI.** When an analyst publishes a resolution, the article is written to the table
   and the app asks Vector Search to sync. The index syncs on demand, and the app's service principal is denied that
   sync even with MANAGE on the index and CAN_RUN on its pipeline; the app now reports the result in the audit trail
-  (`index_sync`). So the "learn from the analyst" loop works right away, `search_kb` also matches articles published at
+  (`index_sync`). So that the "learn from the analyst" loop works right away, `search_kb` also matches articles published at
   runtime (`KB-RT-*`) by keyword overlap until the next sync, run by the index owner (or switch the index to a
   continuous pipeline, at a higher cost).
 - **Permissions.** The agent can close and reassign any ticket. There is no row-level security and no per-user
