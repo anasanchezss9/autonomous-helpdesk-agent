@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="540" viewBox="0 0 1100 540" font-family="'DM Sans', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5A6F77"/>
+    </marker>
+    <marker id="seta-clara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B9C4C8"/>
+    </marker>
+    <style>
+      .rotulo { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; fill: #FF3621; }
+      .titulo { font-size: 13.5px; font-weight: 700; fill: #1B3139; }
+      .texto { font-size: 11.5px; fill: #5A6F77; }
+      .titulo-claro { font-size: 13.5px; font-weight: 700; fill: #FFFFFF; }
+      .texto-claro { font-size: 11.5px; fill: #DCE4E7; }
+      .caixa { fill: #FFFFFF; stroke: #DEDBD3; stroke-width: 1; }
+      .linha { stroke: #5A6F77; stroke-width: 1.4; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1100" height="540" rx="18" fill="#F9F7F4"/>
+
+  <text x="40" y="50" font-size="22" font-weight="700" fill="#1B3139">From a ticket to a resolved one, with the agent acting in the system</text>
+  <text x="40" y="74" class="texto" font-size="13">A chatbot answers; this agent reads the ticket, searches the knowledge base, acts and leaves an audit trail</text>
+
+  <!-- Pessoas -->
+  <text x="40" y="112" class="rotulo">PEOPLE</text>
+  <rect x="40" y="130" width="200" height="66" rx="10" class="caixa"/>
+  <text x="54" y="156" class="titulo">IT analyst</text>
+  <text x="54" y="175" class="texto">browser, EN | PT, queue</text>
+  <text x="54" y="189" class="texto">and knowledge base</text>
+
+  <rect x="40" y="250" width="200" height="66" rx="10" class="caixa"/>
+  <text x="54" y="276" class="titulo">MCP client</text>
+  <text x="54" y="295" class="texto">optional: the same seven</text>
+  <text x="54" y="309" class="texto">tools, over /mcp</text>
+
+  <rect x="40" y="370" width="200" height="66" rx="10" class="caixa"/>
+  <text x="54" y="396" class="titulo">Requester</text>
+  <text x="54" y="415" class="texto">opens a ticket, gets the</text>
+  <text x="54" y="429" class="texto">reply by e-mail (simulated)</text>
+
+  <!-- App -->
+  <text x="290" y="112" class="rotulo">DATABRICKS APP</text>
+  <rect x="290" y="120" width="260" height="290" rx="14" fill="#1B3139"/>
+  <text x="308" y="146" class="titulo-claro" font-size="14.5">Autonomous IT helpdesk</text>
+  <text x="308" y="164" class="texto-claro" fill="#B9C4C8">FastAPI + uvicorn, in the workspace</text>
+
+  <rect x="310" y="180" width="220" height="56" rx="10" fill="#24414A"/>
+  <text x="324" y="200" class="titulo-claro">UI and API</text>
+  <text x="324" y="218" class="texto-claro">&#8226; REST and MCP on one port</text>
+  <text x="324" y="232" class="texto-claro">&#8226; one HTML file, EN and PT</text>
+
+  <rect x="310" y="248" width="220" height="56" rx="10" fill="#24414A"/>
+  <text x="324" y="268" class="titulo-claro">Agent loop</text>
+  <text x="324" y="286" class="texto-claro">&#8226; tool calling with seven tools</text>
+  <text x="324" y="300" class="texto-claro">&#8226; replies in the chosen language</text>
+
+  <rect x="310" y="316" width="220" height="56" rx="10" fill="#24414A"/>
+  <text x="324" y="336" class="titulo-claro">Action log</text>
+  <text x="324" y="354" class="texto-claro">&#8226; every read and write is recorded</text>
+  <text x="324" y="368" class="texto-claro">&#8226; the audit tab reads it back</text>
+
+  <!-- Servicos -->
+  <text x="620" y="112" class="rotulo">SERVICES</text>
+  <rect x="620" y="180" width="200" height="60" rx="10" class="caixa"/>
+  <text x="634" y="204" class="titulo">Model Serving</text>
+  <text x="634" y="223" class="texto">Claude endpoint</text>
+  <text x="634" y="237" class="texto">chooses the tool to call</text>
+
+  <rect x="620" y="262" width="200" height="60" rx="10" class="caixa"/>
+  <text x="634" y="286" class="titulo">Vector Search</text>
+  <text x="634" y="305" class="texto">index over kb_articles</text>
+  <text x="634" y="319" class="texto">answer it, or escalate</text>
+
+  <rect x="620" y="344" width="200" height="60" rx="10" class="caixa"/>
+  <text x="634" y="368" class="titulo">SQL Warehouse</text>
+  <text x="634" y="387" class="texto">serverless, reads and writes</text>
+  <text x="634" y="401" class="texto">the tables</text>
+
+  <!-- Dados -->
+  <text x="880" y="112" class="rotulo">DATA</text>
+  <rect x="880" y="130" width="200" height="274" rx="12" fill="#EEEDE9"/>
+  <text x="896" y="158" class="titulo">Unity Catalog</text>
+  <text x="896" y="180" class="texto">one schema, with grants</text>
+  <text x="896" y="208" style="fill:#1B3139;font-size:11.5px;font-weight:700">tickets</text>
+  <text x="896" y="228" style="fill:#1B3139;font-size:11.5px;font-weight:700">analysts</text>
+  <text x="896" y="248" style="fill:#1B3139;font-size:11.5px;font-weight:700">kb_articles</text>
+  <text x="896" y="268" style="fill:#1B3139;font-size:11.5px;font-weight:700">sent_emails</text>
+  <text x="896" y="288" style="fill:#1B3139;font-size:11.5px;font-weight:700">slack_messages</text>
+  <text x="896" y="308" style="fill:#1B3139;font-size:11.5px;font-weight:700">action_log</text>
+  <text x="896" y="344" class="texto">the app's service principal</text>
+  <text x="896" y="360" class="texto">has USE, SELECT and MODIFY</text>
+
+  <!-- Ligacoes -->
+  <line x1="240" y1="163" x2="288" y2="163" class="linha" marker-end="url(#seta)"/>
+  <line x1="240" y1="283" x2="288" y2="283" class="linha" marker-end="url(#seta)"/>
+  <line x1="240" y1="403" x2="288" y2="403" class="linha" marker-end="url(#seta)"/>
+  <line x1="530" y1="276" x2="618" y2="216" class="linha" marker-end="url(#seta)"/>
+  <line x1="530" y1="290" x2="618" y2="292" class="linha" marker-end="url(#seta)"/>
+  <line x1="530" y1="300" x2="618" y2="370" class="linha" marker-end="url(#seta)"/>
+  <line x1="820" y1="292" x2="878" y2="292" class="linha" marker-end="url(#seta)"/>
+  <line x1="820" y1="374" x2="878" y2="374" class="linha" marker-end="url(#seta)"/>
+
+  <!-- Faixa inferior -->
+  <rect x="40" y="446" width="1040" height="50" rx="10" fill="#FFFFFF" stroke="#DEDBD3"/>
+  <text x="58" y="467" class="titulo" font-size="12.5">Simulated channels</text>
+  <text x="58" y="484" class="texto" font-size="12">e-mail and Slack are tables: nothing reaches a real mailbox or channel</text>
+  <text x="640" y="467" class="titulo" font-size="12.5">Audit trail</text>
+  <text x="640" y="484" class="texto" font-size="12">every step is a row in action_log (Unity Catalog), read by the audit tab</text>
+
+  <text x="40" y="520" class="texto" font-size="11.5">Synthetic data: the analysts, requesters, tickets and articles are fictitious. Setup creates the schema, the tables, the data and the index.</text>
+</svg>

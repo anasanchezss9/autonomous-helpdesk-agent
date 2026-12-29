@@ -1,102 +1,122 @@
-# Agente Autônomo de Help Desk de TI
+# Chamados de help desk de TI resolvidos por um agente, com trilha de auditoria
 
-Um Databricks App em que um agente assume a fila de chamados de TI e trabalha sozinho: lê o chamado, busca a
-solução na base de conhecimento por similaridade, responde o solicitante por e-mail e fecha o chamado. Quando nenhum
-artigo cobre o problema, escala para o analista com menos chamados abertos e avisa no Slack. Cada passo é gravado
-numa tabela de auditoria no Unity Catalog.
+A fila de TI enche de perguntas iguais: como instalar o Office, como configurar a VPN, acesso a uma pasta compartilhada.
+Cada uma espera por um analista, e as urgentes esperam atrás delas. O custo é o tempo entre o pedido e a resposta, e o
+dia dos analistas gasto em perguntas que uma base de conhecimento já responderia.
 
-A demo mostra a diferença entre um chatbot, que responde, e um agente, que age dentro do sistema, e a trilha de
-auditoria que mostra o que ele fez. A tela imita uma fila do ServiceNow.
+Este build põe um agente na fila. Ele lê o chamado, pesquisa a base de conhecimento por similaridade, responde ao
+solicitante por e-mail e fecha o chamado quando um artigo cobre o problema. Quando nenhum cobre, ele escala para o
+analista menos ocupado e publica um alerta no Slack. Quando o analista publica a solução como artigo, o próximo chamado
+parecido é respondido a partir dele. Cada passo é gravado numa tabela de auditoria: um chatbot responde, um agente age
+no sistema e deixa um rastro, e esse rastro é o que a demo mostra.
 
-Versão em inglês (principal): [README.md](README.md).
+Tudo roda em dados sintéticos: os analistas, os solicitantes, os chamados e os artigos são fictícios, e e-mail e Slack são
+simulados como tabelas. Nada chega a uma caixa de e-mail ou canal real.
 
-> Todos os dados são sintéticos (analistas, solicitantes, chamados e artigos fictícios). E-mail e Slack são
-> simulados: as mensagens são gravadas em tabelas; nada é enviado a uma caixa de e-mail ou canal real.
+> **Português.** Versão principal em inglês: [README.md](README.md). A interface tem o seletor **EN | PT** no topo, e o
+> inglês é o padrão. A escolha fica lembrada no navegador, e `?lang=pt` ou `?lang=en` na URL seleciona diretamente. O
+> seletor muda a interface e o idioma em que o agente escreve aos solicitantes e analistas. A fila e a base de
+> conhecimento são semeadas em inglês e continuam em inglês nos dois modos, porque são dados da demo.
 
-## O que demonstra
+Dois minutos e meio de app ([vídeo, MP4](docs/media/helpdesk-agente-autonomo-en.mp4)): a fila, um chamado novo que o
+agente responde a partir da base de conhecimento, uma escalação para o analista menos ocupado, o artigo do analista que o
+próximo chamado parecido usa, e a trilha de auditoria. Depois, as mesmas sete ações aparecem via MCP.
 
-- **Laço de tool calling**: um modelo Claude no Databricks Model Serving decide quais das sete ferramentas chamar
-  (buscar na base, consultar carga dos analistas, resolver, reatribuir, enviar e-mail, Slack).
-- **Busca na base de conhecimento**: Vector Search sobre os artigos, com decisão por similaridade (responder ou escalar).
-- **Governança**: cada leitura e escrita vira uma linha em `action_log`, no Unity Catalog.
-- **Interoperabilidade**: as mesmas sete ações são expostas como servidor MCP em `/mcp`.
-- **Taxa de automação**: KPI no topo da fila (resolvidos pela IA / total resolvido).
+## O que mostra
 
-## Idiomas
+A demo não tem números de desempenho fixos: a fila e os contadores voltam ao estado inicial com **Reset demo**. Estes são
+os passos do vídeo e o que cada um prova.
 
-A interface tem o seletor **EN | PT** no cabeçalho. O padrão é inglês. A escolha fica salva no navegador, e
-`?lang=pt` ou `?lang=en` na URL seleciona diretamente. O seletor muda a interface e o idioma em que o agente escreve
-ao solicitante e aos analistas. A fila e a base de conhecimento são semeadas em inglês e continuam em inglês nos dois
-modos.
+| Passo | O que mostra |
+|---|---|
+| A fila | Treze chamados em quatro prioridades (P1 a P4), os abertos e a taxa de automação |
+| A base de conhecimento | Oito artigos, pesquisados por similaridade com o chamado |
+| O agente responde | Um chamado resolvido a partir de um artigo, com a resposta enviada ao solicitante |
+| A escalação | Nenhum artigo cobre: o chamado vai para o analista menos ocupado, e um alerta é publicado no Slack |
+| O artigo novo | A solução do analista é publicada, e o próximo chamado parecido é resolvido a partir dela na hora |
+| A trilha de auditoria | Cada leitura e escrita, como uma linha que pode ser lida de volta |
 
 ## Arquitetura
 
-| Componente | Tecnologia | Papel |
-|---|---|---|
-| Interface | HTML único servido pelo FastAPI | Fila, base de conhecimento, caixa de Gmail/Slack simulada, auditoria |
-| Backend | FastAPI + uvicorn | API REST e servidor MCP na mesma porta |
-| Agente | Claude no Databricks Model Serving (`LLM_ENDPOINT`) | Laço de tool calling |
-| Busca | Vector Search sobre `kb_articles` | Encontra o artigo que responde o chamado |
-| Dados | Unity Catalog via SQL warehouse | `tickets`, `analysts`, `kb_articles`, `sent_emails`, `slack_messages`, `action_log` |
+![Arquitetura: o analista de TI, o solicitante e um cliente MCP opcional, o Databricks App com a interface e a API, o laço do agente e o log de ações, o Model Serving, o Vector Search, o SQL warehouse e as tabelas do Unity Catalog](docs/img/arquitetura.svg)
 
-## Estrutura do repositório
+- O app é um Databricks App: FastAPI e uvicorn servem a interface num único arquivo, a API REST e o servidor MCP em
+  `/mcp`, na mesma porta.
+- O laço do agente chama um endpoint Claude no Model Serving. A cada passo, o modelo decide qual das sete ferramentas
+  chamar: pesquisar a base de conhecimento, consultar a carga dos analistas, responder e resolver, reatribuir, enviar
+  e-mail e publicar no Slack.
+- O Vector Search indexa a tabela `kb_articles`. A pesquisa responde o chamado a partir de um artigo, ou o agente escala.
+- Todas as tabelas estão no Unity Catalog e são acessadas por um SQL warehouse: `tickets`, `analysts`, `kb_articles`,
+  `sent_emails`, `slack_messages` e `action_log`. O service principal do app recebe os privilégios listados nos passos
+  de instalação.
 
-| Caminho | Conteúdo |
-|---|---|
-| `app/app.py` | API, montagem do MCP e frontend estático |
-| `app/server/agent_runner.py` | Laço de tool calling no endpoint do modelo, com o idioma da resposta |
-| `app/server/routes.py` | Endpoints do app, incluindo o disparo do agente |
-| `app/server/servicenow_core.py` | Acesso às tabelas e ao Vector Search |
-| `app/server/servicenow_server.py` | As sete ferramentas expostas por MCP |
-| `app/server/seed_data.py` | Analistas, base de conhecimento e fila sintéticos |
-| `app/server/demo_reset.py` | Volta a demo ao estado inicial |
-| `app/setup.py` | Cria schema e tabelas, carrega os dados e cria o índice |
-| `app/frontend/dist/index.html` | A interface inteira (textos em inglês e português) |
-| `docs/demo-script.md` | Roteiro sugerido de 2 minutos (em inglês) |
+## O app
+
+**Fila.** Os chamados por prioridade, os contadores de status e a taxa de automação, com a carga dos analistas à esquerda.
+
+![Fila com os contadores, a divisão das resoluções entre o agente e o time e os chamados por status](docs/img/01-fila-en.png)
+
+**Base de conhecimento.** Os artigos que o agente pesquisa por similaridade com cada chamado.
+
+![Base de conhecimento com seus artigos](docs/img/02-base-conhecimento-en.png)
+
+**Um chamado.** O chamado abre num painel lateral com número, prioridade, texto e solicitante, que é um usuário fictício.
+
+![Chamado no painel lateral: INC0010005, integração ERP com a transportadora parou de sincronizar](docs/img/03-chamado-escalado-en.png)
 
 ## Como rodar
 
-Requisitos: workspace Databricks com Unity Catalog, SQL warehouse, endpoint de serving para um modelo de chat (o padrão
-é `databricks-claude-sonnet-5`), Vector Search e o Databricks CLI configurado com um perfil.
+Requisitos: um workspace Databricks com Unity Catalog, um SQL warehouse, um endpoint de serving para um modelo de chat (o
+padrão é `databricks-claude-sonnet-5`), Vector Search e o Databricks CLI configurado com um perfil.
 
 ```bash
-# 1. Cria o schema, as tabelas, os dados e o índice do Vector Search.
+# 1. Crie o schema, as tabelas, os dados e o índice do Vector Search.
+#    Use um endpoint de Vector Search que exista no seu workspace.
 cd app
 python3 setup.py --profile <perfil> --warehouse <warehouse-id> --vs-endpoint <nome-do-endpoint-vs>
 
-# 2. Cria o app com o warehouse e o endpoint do modelo como recursos.
+# 2. Crie o app com o warehouse e o endpoint do modelo como recursos.
 databricks apps create helpdesk-agente-autonomo -p <perfil> --json '{"resources":[
   {"name":"sql-warehouse","sql_warehouse":{"id":"<warehouse-id>","permission":"CAN_USE"}},
   {"name":"llm","serving_endpoint":{"name":"databricks-claude-sonnet-5","permission":"CAN_QUERY"}}]}'
 
-# 3. Sobe o código e faz o deploy. O app.yaml lê o warehouse dos recursos do app.
-databricks sync . /Workspace/Users/<voce>/helpdesk-agente-autonomo/app -p <perfil>
+# 3. Envie o código e faça o deploy. O app.yaml lê o warehouse dos recursos do app.
+databricks sync . /Workspace/Shared/helpdesk-agente-autonomo/app -p <perfil>
 databricks apps deploy helpdesk-agente-autonomo \
-  --source-code-path /Workspace/Users/<voce>/helpdesk-agente-autonomo/app -p <perfil>
+  --source-code-path /Workspace/Shared/helpdesk-agente-autonomo/app -p <perfil>
 
-# 4. Libera o service principal do app no warehouse e no catálogo.
-#    Sem isso o app sobe e a tela fica vazia.
+# 4. Dê ao service principal do app acesso ao warehouse e ao catálogo.
+#    Sem isso o app sobe, mas a tela fica vazia.
+#    O client ID sai de: databricks apps get helpdesk-agente-autonomo -p <perfil>
+#    (campo service_principal_client_id)
+#    GRANT USE CATALOG ON CATALOG <catalogo> TO `<sp-client-id>`;
+#    GRANT USE SCHEMA, SELECT, MODIFY ON SCHEMA <catalogo>.<schema> TO `<sp-client-id>`;
 ```
 
-Localmente: `DATABRICKS_PROFILE=<perfil> WAREHOUSE_ID=<warehouse-id> uvicorn app:app --reload` dentro de `app/`.
+Localmente, `DATABRICKS_PROFILE=<perfil> WAREHOUSE_ID=<warehouse-id> uvicorn app:app --reload` dentro de `app/`. Entre
+rodadas da demo, clique em **Reset demo** no app, ou rode `setup.py` de novo.
 
-Entre rodadas da demo, clique em **Resetar demo** no app (ou rode `setup.py` de novo).
+## Como foi construído
 
-## Limitações conhecidas
+O app gira em torno de um laço: o modelo lê o chamado e escolhe uma ferramenta, o app a executa sobre as tabelas, e o
+resultado volta ao modelo até o chamado ser respondido ou escalado. Estas são as decisões e armadilhas que o moldaram:
 
-- **Atualização da base pela interface.** Quando um analista publica uma solução, o artigo é gravado na tabela e o
-  app pede ao Vector Search que sincronize. O índice sincroniza sob demanda, e o service principal do app tem essa
-  sincronização negada mesmo com MANAGE no índice e CAN_RUN no pipeline dele; o app registra o resultado na trilha
-  de auditoria (`index_sync`). Para o laço "aprender com o analista" funcionar na hora, o `search_kb` também encontra
-  os artigos publicados em tempo de execução (`KB-RT-*`) por palavras em comum, até a próxima sincronização feita
-  pelo dono do índice (ou troque o índice para pipeline contínuo, que custa mais).
-- **Permissões.** O agente pode fechar e reatribuir qualquer chamado. Não há segurança em nível de linha nem identidade
-  por usuário. Num cenário real, quem fecha e quem reatribui devem ser perfis diferentes.
-- **Canais simulados.** E-mail e Slack são tabelas. Para conectar a sistemas reais, troque as funções de
-  `servicenow_core.py` por chamadas de API; o laço do agente não muda.
-- **Retenção do Vector Search.** A tabela de origem mantém o histórico do Delta por 365 dias (definido pelo
-  `setup.py`). Se o índice parar de sincronizar com erro de retenção, recrie o índice.
+- **Os canais são tabelas.** E-mail e Slack são `sent_emails` e `slack_messages`. Para conectar sistemas reais, troque as
+  funções de `servicenow_core.py` por chamadas de API; o laço não muda.
+- **Alguns endpoints de modelo rejeitam `temperature`.** A chamada de chat tenta de novo sem o parâmetro quando o endpoint
+  o recusa.
+- **Um artigo publicado vira pesquisável na hora.** A base é sincronizada sob demanda, mas o service principal do app
+  não tem permissão para essa sincronização, mesmo com MANAGE no índice. Até a próxima sincronização, o `search_kb` também
+  casa os artigos publicados em tempo de execução (`KB-RT-*`) por palavras em comum, e o laço "aprender com o analista"
+  funciona na demo.
+- **O Vector Search guarda histórico por 365 dias.** O `setup.py` define o histórico de mudanças Delta da tabela de origem,
+  porque um índice que fica atrás dessa retenção para de sincronizar com erro e precisa ser recriado.
+- **A resposta do agente segue o idioma escolhido no topo.** A fila e os artigos ficam em inglês nos dois modos.
 
-## Licença
+## Ressalvas
 
-Exemplo para demonstrações. Adapte aos seus dados e à sua governança antes de qualquer uso real.
+- Exemplo para demonstrações. Adapte aos seus dados e à sua governança antes de qualquer uso real.
+- O agente pode fechar e reatribuir qualquer chamado. Não há segurança em nível de linha nem identidade por usuário; numa
+  implantação real, os papéis que fecham chamados devem ser separados dos que reatribuem.
+- E-mail e Slack são tabelas, não canais reais.
+- O índice depende da retenção acima. Se parar de sincronizar, recrie-o.
